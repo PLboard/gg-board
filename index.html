@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="배틀그라운드와 리그 오브 레전드의 승리와 미션을 기록하는 게임 보드" />
+    <meta name="theme-color" content="#fff7df" />
+    <title>GG BOARD — 오늘도, 승리 체크!</title>
+    <style>
+      :root {
+        --ink: #151515;
+        --paper: #fff7df;
+        --white: #fffdf7;
+        --lime: #78e654;
+        --blue: #61b4e7;
+        --purple: #be82d4;
+      }
+
+      * { box-sizing: border-box; }
+      html { background: var(--paper); }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: radial-gradient(circle at 12% 8%, #fff, transparent 25%), var(--paper);
+        font-family: Arial, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      }
+      button, input { font: inherit; }
+      button { color: inherit; cursor: pointer; }
+      button:focus-visible, input:focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }
+      .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+      main {
+        width: min(1440px, 100%);
+        min-height: 100vh;
+        margin: 0 auto;
+        padding: 26px 32px 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+      }
+
+      .topbar {
+        min-height: 92px;
+        border: 4px solid var(--ink);
+        border-radius: 9px;
+        background: var(--white);
+        box-shadow: 8px 8px 0 var(--ink);
+        display: flex;
+        align-items: center;
+        padding: 16px 22px;
+      }
+      .brand-mark {
+        width: 54px; height: 54px; flex: 0 0 54px;
+        border: 3px solid var(--ink); border-radius: 50%;
+        background: var(--purple); display: grid; place-items: center;
+        font-family: ui-monospace, monospace; font-weight: 900; font-size: 19px;
+        transform: rotate(-8deg);
+      }
+      .title-block { margin-left: 16px; }
+      .title-block p, .eyebrow, .section-label, .header-stats span, footer span {
+        margin: 0; font-family: ui-monospace, monospace; font-size: 11px;
+        line-height: 1; font-weight: 800; letter-spacing: .07em;
+      }
+      .title-block h1 { margin: 6px 0 0; font-size: clamp(24px, 3vw, 38px); line-height: 1; letter-spacing: -.06em; }
+      .header-stats { margin-left: auto; display: flex; align-items: stretch; gap: 10px; }
+      .header-stats > div { min-width: 118px; padding: 8px 14px; border-left: 2px dashed var(--ink); display: flex; flex-direction: column; justify-content: center; gap: 7px; }
+      .header-stats strong { font-size: 16px; }
+      .reset-button, .undo-button, .delete-button {
+        border: 3px solid var(--ink); background: var(--white); border-radius: 5px;
+        font-family: ui-monospace, monospace; font-weight: 800;
+      }
+      .reset-button { padding: 0 16px; }
+      .reset-button:hover, .undo-button:hover, .delete-button:hover { background: var(--ink); color: var(--white); }
+
+      .board-grid { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+      .game-card {
+        min-width: 0; border: 4px solid var(--ink); border-radius: 9px;
+        box-shadow: 9px 9px 0 var(--ink); overflow: hidden;
+        display: flex; flex-direction: column;
+      }
+      .game-card.lime { --accent: var(--lime); }
+      .game-card.blue { --accent: var(--blue); }
+      .game-heading {
+        background: var(--accent); border-bottom: 4px solid var(--ink);
+        padding: 18px 20px; min-height: 99px; display: flex; align-items: center; gap: 18px;
+      }
+      .mode-tag {
+        width: 100px; flex: 0 0 100px; min-height: 56px; padding: 8px;
+        border: 3px solid var(--ink); border-radius: 5px; background: var(--white);
+        box-shadow: 4px 4px 0 var(--ink); text-align: center;
+        display: flex; flex-direction: column; justify-content: center; gap: 5px;
+      }
+      .mode-tag span { font-family: ui-monospace, monospace; font-size: 10px; font-weight: 800; }
+      .mode-tag strong { font-size: 16px; }
+      .game-heading h2 { margin: 4px 0 0; font-size: clamp(23px, 2.4vw, 34px); line-height: 1; letter-spacing: -.06em; }
+      .live-dot { margin-left: auto; align-self: flex-start; border: 2px solid var(--ink); border-radius: 999px; background: var(--white); padding: 5px 8px; font-family: ui-monospace, monospace; font-size: 10px; font-weight: 900; }
+
+      .win-zone {
+        display: grid; grid-template-columns: auto 1fr; align-items: end;
+        gap: 14px 20px; padding: 20px; background: var(--white);
+        border-bottom: 3px dashed var(--ink);
+      }
+      .score-line { display: flex; align-items: baseline; margin-top: 3px; white-space: nowrap; }
+      .score-line strong { font-size: 52px; line-height: 1; letter-spacing: -.08em; }
+      .score-line > span { margin: 0 4px; font-size: 28px; font-weight: 800; }
+      .score-line input { width: 48px; border: 0; border-bottom: 3px solid var(--ink); background: transparent; font-size: 28px; font-weight: 900; text-align: center; -moz-appearance: textfield; }
+      .score-line input::-webkit-inner-spin-button, .score-line input::-webkit-outer-spin-button { appearance: none; }
+      .score-line em { margin-left: 8px; font-family: ui-monospace, monospace; font-size: 11px; font-style: normal; font-weight: 900; }
+      .progress-side { align-self: center; }
+      .progress-track { height: 15px; border: 3px solid var(--ink); background: var(--white); box-shadow: 3px 3px 0 var(--ink); overflow: hidden; }
+      .progress-track span { display: block; height: 100%; background: var(--accent); border-right: 2px solid var(--ink); transition: width 180ms ease; }
+      .progress-side p { margin: 8px 0 0; font-size: 12px; font-weight: 800; }
+      .win-actions { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 48px; gap: 9px; }
+      .win-button { min-height: 46px; border: 3px solid var(--ink); border-radius: 5px; background: var(--accent); box-shadow: 4px 4px 0 var(--ink); font-size: 16px; font-weight: 900; transition: transform 100ms ease, box-shadow 100ms ease; }
+      .win-button span { margin-right: 5px; font-size: 21px; }
+      .win-button:hover { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }
+      .win-button:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--ink); }
+      .undo-button { min-height: 46px; font-size: 20px; }
+      .undo-button:disabled { cursor: not-allowed; opacity: .35; }
+
+      .mission-zone { flex: 1; padding: 18px 20px 20px; background: #fffbf1; display: flex; flex-direction: column; min-height: 250px; }
+      .mission-title-row { display: flex; align-items: end; justify-content: space-between; margin-bottom: 12px; }
+      .mission-title-row h3 { margin: 4px 0 0; font-size: 22px; letter-spacing: -.04em; }
+      .mission-title-row > span { padding: 6px 8px; border: 2px solid var(--ink); background: var(--accent); font-family: ui-monospace, monospace; font-size: 10px; font-weight: 900; }
+      .mission-list { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+      .mission-item { min-height: 43px; padding: 6px 8px; border: 2px solid var(--ink); background: var(--white); display: grid; grid-template-columns: 28px 27px 1fr 28px; align-items: center; gap: 7px; }
+      .mission-item.done { background: color-mix(in srgb, var(--accent) 35%, var(--white)); }
+      .mission-item.done p { text-decoration: line-through 2px; opacity: .62; }
+      .check-button { width: 26px; height: 26px; border: 2px solid var(--ink); border-radius: 3px; background: var(--white); font-weight: 900; }
+      .mission-item.done .check-button { background: var(--accent); }
+      .mission-number { font-family: ui-monospace, monospace; font-size: 10px; font-weight: 900; opacity: .5; }
+      .mission-item p { min-width: 0; margin: 0; font-size: 14px; font-weight: 800; overflow-wrap: anywhere; }
+      .delete-button { width: 28px; height: 28px; border-width: 2px; font-size: 18px; line-height: 1; }
+      .empty-mission { margin: 12px 0; color: #777168; font-size: 13px; text-align: center; }
+      .mission-form { display: grid; grid-template-columns: 1fr auto; margin-top: 12px; border: 3px solid var(--ink); border-radius: 5px; background: var(--white); overflow: hidden; box-shadow: 4px 4px 0 var(--ink); }
+      .mission-form input { min-width: 0; padding: 11px 12px; border: 0; background: transparent; font-size: 13px; font-weight: 700; }
+      .mission-form input:focus-visible { outline: none; }
+      .mission-form button { border: 0; border-left: 3px solid var(--ink); background: var(--purple); padding: 0 14px; font-weight: 900; }
+      .mission-form button:hover { background: var(--ink); color: var(--white); }
+      footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 4px; }
+      footer p { margin: 0; font-size: 12px; font-weight: 700; }
+
+      @media (max-width: 900px) {
+        main { padding: 18px 18px 24px; }
+        .topbar { flex-wrap: wrap; gap: 14px; }
+        .header-stats { width: 100%; margin-left: 0; }
+        .header-stats > div { flex: 1; }
+        .board-grid { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 540px) {
+        main { padding: 12px 12px 18px; gap: 16px; }
+        .topbar, .game-card { box-shadow: 5px 5px 0 var(--ink); }
+        .topbar { padding: 14px; }
+        .title-block h1 { font-size: 25px; }
+        .header-stats { display: grid; grid-template-columns: 1fr 1fr; }
+        .reset-button { grid-column: 1 / -1; min-height: 38px; }
+        .game-heading { padding: 15px 14px; gap: 13px; }
+        .mode-tag { width: 82px; flex-basis: 82px; }
+        .game-heading h2 { font-size: 22px; }
+        .live-dot { display: none; }
+        .win-zone, .mission-zone { padding-left: 14px; padding-right: 14px; }
+        .win-zone { grid-template-columns: 1fr; }
+        .progress-side { width: 100%; }
+        .mission-item { grid-template-columns: 28px 1fr 28px; }
+        .mission-number { display: none; }
+        footer { justify-content: center; }
+        footer span { display: none; }
+      }
+      @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="topbar">
+        <div class="brand-mark">GG</div>
+        <div class="title-block">
+          <p>DAILY GAME TRACKER</p>
+          <h1>오늘도, 승리 체크!</h1>
+        </div>
+        <div class="header-stats">
+          <div><span>TODAY</span><strong id="today"></strong></div>
+          <div><span>TOTAL WINS</span><strong id="total-wins"></strong></div>
+          <button class="reset-button" id="reset-button">RESET</button>
+        </div>
+      </header>
+
+      <div class="board-grid" id="board"></div>
+
+      <footer>
+        <span>NO EXCUSES, JUST QUEUE.</span>
+        <p>승리와 미션은 이 기기에 자동 저장됩니다.</p>
+        <span>GOOD LUCK, HAVE FUN!</span>
+      </footer>
+    </main>
+
+    <script>
+      const STORAGE_KEY = "gg-board-data-v1";
+      const gameInfo = {
+        pubg: { number: "GAME 01", short: "PUBG", name: "배틀그라운드", color: "lime" },
+        lol: { number: "GAME 02", short: "LEAGUE", name: "리그 오브 레전드", color: "blue" },
+      };
+      const starterData = {
+        pubg: { wins: 2, goal: 5, missions: [
+          { id: "pubg-1", text: "TOP 10 안에 들기", done: true },
+          { id: "pubg-2", text: "한 판에 3킬 이상", done: false },
+        ]},
+        lol: { wins: 1, goal: 3, missions: [
+          { id: "lol-1", text: "시야 점수 40 달성", done: false },
+          { id: "lol-2", text: "친구와 듀오 승리", done: true },
+        ]},
+      };
+
+      function cloneStarter() { return JSON.parse(JSON.stringify(starterData)); }
+      function loadData() {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || cloneStarter(); }
+        catch { return cloneStarter(); }
+      }
+      let data = loadData();
+      const escapeHtml = (value) => String(value).replace(/[&<>'"]/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[char]);
+      function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); render(); }
+
+      function renderMission(gameKey, mission, index) {
+        const safeText = escapeHtml(mission.text);
+        return `<div class="mission-item ${mission.done ? "done" : ""}">
+          <button class="check-button" aria-label="${safeText} ${mission.done ? "미완료로 변경" : "완료로 변경"}" aria-pressed="${mission.done}" data-action="toggle" data-game="${gameKey}" data-id="${mission.id}">${mission.done ? "✓" : ""}</button>
+          <span class="mission-number">${String(index + 1).padStart(2, "0")}</span>
+          <p>${safeText}</p>
+          <button class="delete-button" aria-label="${safeText} 삭제" data-action="delete" data-game="${gameKey}" data-id="${mission.id}">×</button>
+        </div>`;
+      }
+
+      function renderGame(gameKey) {
+        const game = data[gameKey];
+        const info = gameInfo[gameKey];
+        const completed = game.missions.filter(mission => mission.done).length;
+        const percent = Math.min(100, Math.round(game.wins / Math.max(1, game.goal) * 100));
+        const missions = game.missions.length
+          ? game.missions.map((mission, index) => renderMission(gameKey, mission, index)).join("")
+          : '<p class="empty-mission">새로운 미션을 추가해보세요.</p>';
+        return `<section class="game-card ${info.color}" aria-labelledby="${gameKey}-title">
+          <div class="game-heading">
+            <div class="mode-tag"><span>${info.number}</span><strong>${info.short}</strong></div>
+            <div><p class="eyebrow">TODAY'S CHALLENGE</p><h2 id="${gameKey}-title">${info.name}</h2></div>
+            <span class="live-dot" aria-label="진행 중">ON</span>
+          </div>
+          <div class="win-zone">
+            <div>
+              <p class="section-label">승리 목표</p>
+              <div class="score-line"><strong>${game.wins}</strong><span>/</span><label><span class="sr-only">목표 승리 횟수</span><input data-action="goal" data-game="${gameKey}" type="number" min="1" max="99" value="${game.goal}"></label><em>WINS</em></div>
+            </div>
+            <div class="progress-side"><div class="progress-track" aria-label="승리 목표 ${percent}% 달성"><span style="width:${percent}%"></span></div><p>${game.wins >= game.goal ? "목표 달성! GG 🎉" : `${game.goal - game.wins}승 남았어요`}</p></div>
+            <div class="win-actions"><button class="win-button" data-action="win" data-game="${gameKey}"><span>+</span> 승리 체크</button><button class="undo-button" data-action="undo" data-game="${gameKey}" aria-label="승리 체크 되돌리기" ${game.wins === 0 ? "disabled" : ""}>↶</button></div>
+          </div>
+          <div class="mission-zone">
+            <div class="mission-title-row"><div><p class="section-label">미션 리스트</p><h3>오늘의 퀘스트</h3></div><span>${completed}/${game.missions.length} CLEAR</span></div>
+            <div class="mission-list" aria-live="polite">${missions}</div>
+            <form class="mission-form" data-game="${gameKey}"><label class="sr-only" for="${gameKey}-mission">새 미션</label><input id="${gameKey}-mission" maxlength="42" placeholder="새 미션을 입력하세요"><button type="submit">추가 →</button></form>
+          </div>
+        </section>`;
+      }
+
+      function render() {
+        document.getElementById("board").innerHTML = renderGame("pubg") + renderGame("lol");
+        document.getElementById("total-wins").textContent = `${data.pubg.wins + data.lol.wins} WIN`;
+      }
+
+      document.getElementById("today").textContent = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", weekday: "short" }).format(new Date());
+      document.getElementById("board").addEventListener("click", event => {
+        const button = event.target.closest("button[data-action]");
+        if (!button) return;
+        const { action, game, id } = button.dataset;
+        if (action === "win") data[game].wins += 1;
+        if (action === "undo") data[game].wins = Math.max(0, data[game].wins - 1);
+        if (action === "toggle") data[game].missions = data[game].missions.map(item => item.id === id ? { ...item, done: !item.done } : item);
+        if (action === "delete") data[game].missions = data[game].missions.filter(item => item.id !== id);
+        save();
+      });
+      document.getElementById("board").addEventListener("change", event => {
+        if (event.target.dataset.action !== "goal") return;
+        data[event.target.dataset.game].goal = Math.max(1, Number(event.target.value) || 1);
+        save();
+      });
+      document.getElementById("board").addEventListener("submit", event => {
+        if (!event.target.matches(".mission-form")) return;
+        event.preventDefault();
+        const input = event.target.querySelector("input");
+        const text = input.value.trim();
+        if (!text) return;
+        const game = event.target.dataset.game;
+        data[game].missions.push({ id: `${game}-${Date.now()}`, text, done: false });
+        save();
+      });
+      document.getElementById("reset-button").addEventListener("click", () => {
+        if (!confirm("오늘 기록을 모두 초기화할까요?")) return;
+        data = cloneStarter(); save();
+      });
+      render();
+    </script>
+  </body>
+</html>
