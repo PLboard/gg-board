@@ -80,6 +80,8 @@
       }
       .game-card.lime { --accent: var(--lime); }
       .game-card.blue { --accent: var(--blue); }
+      .game-card.inactive .win-zone,
+      .game-card.inactive .mission-zone { opacity: .38; filter: grayscale(1); }
       .game-heading {
         background: var(--accent); border-bottom: 4px solid var(--ink);
         padding: 18px 20px; min-height: 99px; display: flex; align-items: center; gap: 18px;
@@ -93,7 +95,9 @@
       .mode-tag span { font-family: ui-monospace, monospace; font-size: 10px; font-weight: 800; }
       .mode-tag strong { font-size: 16px; }
       .game-heading h2 { margin: 4px 0 0; font-size: clamp(23px, 2.4vw, 34px); line-height: 1; letter-spacing: -.06em; }
-      .live-dot { margin-left: auto; align-self: flex-start; border: 2px solid var(--ink); border-radius: 999px; background: var(--white); padding: 5px 8px; font-family: ui-monospace, monospace; font-size: 10px; font-weight: 900; }
+      .status-button { margin-left: auto; align-self: flex-start; min-width: 48px; border: 2px solid var(--ink); border-radius: 999px; background: var(--white); padding: 5px 8px; font-family: ui-monospace, monospace; font-size: 10px; font-weight: 900; box-shadow: 2px 2px 0 var(--ink); }
+      .status-button[aria-pressed="false"] { background: #d7d3ca; color: #635f57; box-shadow: none; }
+      .status-button:hover { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
 
       .win-zone {
         display: grid; grid-template-columns: auto 1fr; align-items: end;
@@ -157,7 +161,7 @@
         .game-heading { padding: 15px 14px; gap: 13px; }
         .mode-tag { width: 82px; flex-basis: 82px; }
         .game-heading h2 { font-size: 22px; }
-        .live-dot { display: none; }
+        .status-button { min-width: 44px; padding-inline: 6px; }
         .win-zone, .mission-zone { padding-left: 14px; padding-right: 14px; }
         .win-zone { grid-template-columns: 1fr; }
         .progress-side { width: 100%; }
@@ -194,20 +198,14 @@
     </main>
 
     <script>
-      const STORAGE_KEY = "gg-board-data-v1";
+      const STORAGE_KEY = "gg-board-data-v2";
       const gameInfo = {
         pubg: { number: "GAME 01", short: "PUBG", name: "배틀그라운드", color: "lime" },
         lol: { number: "GAME 02", short: "LEAGUE", name: "리그 오브 레전드", color: "blue" },
       };
       const starterData = {
-        pubg: { wins: 2, goal: 5, missions: [
-          { id: "pubg-1", text: "TOP 10 안에 들기", done: true },
-          { id: "pubg-2", text: "한 판에 3킬 이상", done: false },
-        ]},
-        lol: { wins: 1, goal: 3, missions: [
-          { id: "lol-1", text: "시야 점수 40 달성", done: false },
-          { id: "lol-2", text: "친구와 듀오 승리", done: true },
-        ]},
+        pubg: { active: true, wins: 0, goal: 0, missions: [] },
+        lol: { active: true, wins: 0, goal: 0, missions: [] },
       };
 
       function cloneStarter() { return JSON.parse(JSON.stringify(starterData)); }
@@ -221,11 +219,12 @@
 
       function renderMission(gameKey, mission, index) {
         const safeText = escapeHtml(mission.text);
+        const disabled = data[gameKey].active ? "" : "disabled";
         return `<div class="mission-item ${mission.done ? "done" : ""}">
-          <button class="check-button" aria-label="${safeText} ${mission.done ? "미완료로 변경" : "완료로 변경"}" aria-pressed="${mission.done}" data-action="toggle" data-game="${gameKey}" data-id="${mission.id}">${mission.done ? "✓" : ""}</button>
+          <button class="check-button" aria-label="${safeText} ${mission.done ? "미완료로 변경" : "완료로 변경"}" aria-pressed="${mission.done}" data-action="toggle" data-game="${gameKey}" data-id="${mission.id}" ${disabled}>${mission.done ? "✓" : ""}</button>
           <span class="mission-number">${String(index + 1).padStart(2, "0")}</span>
           <p>${safeText}</p>
-          <button class="delete-button" aria-label="${safeText} 삭제" data-action="delete" data-game="${gameKey}" data-id="${mission.id}">×</button>
+          <button class="delete-button" aria-label="${safeText} 삭제" data-action="delete" data-game="${gameKey}" data-id="${mission.id}" ${disabled}>×</button>
         </div>`;
       }
 
@@ -233,28 +232,29 @@
         const game = data[gameKey];
         const info = gameInfo[gameKey];
         const completed = game.missions.filter(mission => mission.done).length;
-        const percent = Math.min(100, Math.round(game.wins / Math.max(1, game.goal) * 100));
+        const percent = game.goal ? Math.min(100, Math.round(game.wins / game.goal * 100)) : 0;
+        const disabled = game.active ? "" : "disabled";
         const missions = game.missions.length
           ? game.missions.map((mission, index) => renderMission(gameKey, mission, index)).join("")
           : '<p class="empty-mission">새로운 미션을 추가해보세요.</p>';
-        return `<section class="game-card ${info.color}" aria-labelledby="${gameKey}-title">
+        return `<section class="game-card ${info.color} ${game.active ? "" : "inactive"}" aria-labelledby="${gameKey}-title">
           <div class="game-heading">
             <div class="mode-tag"><span>${info.number}</span><strong>${info.short}</strong></div>
             <div><p class="eyebrow">TODAY'S CHALLENGE</p><h2 id="${gameKey}-title">${info.name}</h2></div>
-            <span class="live-dot" aria-label="진행 중">ON</span>
+            <button class="status-button" data-action="status" data-game="${gameKey}" aria-label="${info.name} ${game.active ? "끄기" : "켜기"}" aria-pressed="${game.active}">${game.active ? "ON" : "OFF"}</button>
           </div>
           <div class="win-zone">
             <div>
               <p class="section-label">승리 목표</p>
-              <div class="score-line"><strong>${game.wins}</strong><span>/</span><label><span class="sr-only">목표 승리 횟수</span><input data-action="goal" data-game="${gameKey}" type="number" min="1" max="99" value="${game.goal}"></label><em>WINS</em></div>
+              <div class="score-line"><strong>${game.wins}</strong><span>/</span><label><span class="sr-only">목표 승리 횟수</span><input data-action="goal" data-game="${gameKey}" type="number" min="1" max="99" value="${game.goal || ""}" placeholder="0" ${disabled}></label><em>WINS</em></div>
             </div>
-            <div class="progress-side"><div class="progress-track" aria-label="승리 목표 ${percent}% 달성"><span style="width:${percent}%"></span></div><p>${game.wins >= game.goal ? "목표 달성! GG 🎉" : `${game.goal - game.wins}승 남았어요`}</p></div>
-            <div class="win-actions"><button class="win-button" data-action="win" data-game="${gameKey}"><span>+</span> 승리 체크</button><button class="undo-button" data-action="undo" data-game="${gameKey}" aria-label="승리 체크 되돌리기" ${game.wins === 0 ? "disabled" : ""}>↶</button></div>
+            <div class="progress-side"><div class="progress-track" aria-label="승리 목표 ${percent}% 달성"><span style="width:${percent}%"></span></div><p>${!game.goal ? "목표 승리 횟수를 입력하세요" : game.wins >= game.goal ? "목표 달성! GG 🎉" : `${game.goal - game.wins}승 남았어요`}</p></div>
+            <div class="win-actions"><button class="win-button" data-action="win" data-game="${gameKey}" ${disabled}><span>+</span> 승리 체크</button><button class="undo-button" data-action="undo" data-game="${gameKey}" aria-label="승리 체크 되돌리기" ${game.wins === 0 || !game.active ? "disabled" : ""}>↶</button></div>
           </div>
           <div class="mission-zone">
             <div class="mission-title-row"><div><p class="section-label">미션 리스트</p><h3>오늘의 퀘스트</h3></div><span>${completed}/${game.missions.length} CLEAR</span></div>
             <div class="mission-list" aria-live="polite">${missions}</div>
-            <form class="mission-form" data-game="${gameKey}"><label class="sr-only" for="${gameKey}-mission">새 미션</label><input id="${gameKey}-mission" maxlength="42" placeholder="새 미션을 입력하세요"><button type="submit">추가 →</button></form>
+            <form class="mission-form" data-game="${gameKey}"><label class="sr-only" for="${gameKey}-mission">새 미션</label><input id="${gameKey}-mission" maxlength="42" placeholder="새 미션을 입력하세요" ${disabled}><button type="submit" ${disabled}>추가 →</button></form>
           </div>
         </section>`;
       }
@@ -269,6 +269,7 @@
         const button = event.target.closest("button[data-action]");
         if (!button) return;
         const { action, game, id } = button.dataset;
+        if (action === "status") data[game].active = !data[game].active;
         if (action === "win") data[game].wins += 1;
         if (action === "undo") data[game].wins = Math.max(0, data[game].wins - 1);
         if (action === "toggle") data[game].missions = data[game].missions.map(item => item.id === id ? { ...item, done: !item.done } : item);
@@ -277,7 +278,7 @@
       });
       document.getElementById("board").addEventListener("change", event => {
         if (event.target.dataset.action !== "goal") return;
-        data[event.target.dataset.game].goal = Math.max(1, Number(event.target.value) || 1);
+        data[event.target.dataset.game].goal = Math.max(0, Number(event.target.value) || 0);
         save();
       });
       document.getElementById("board").addEventListener("submit", event => {
